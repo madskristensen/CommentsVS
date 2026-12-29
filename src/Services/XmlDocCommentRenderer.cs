@@ -99,6 +99,10 @@ namespace CommentsVS.Services
 
             public bool IsEmpty => Lines.Count == 0 || Lines.All(l => l.IsBlank);
 
+            internal IEnumerable<string> PlainTextLines => Lines
+                .Select(line => string.Concat(line.Segments.Select(segment => segment.Text)))
+                .Where(text => !string.IsNullOrWhiteSpace(text));
+
             /// <summary>
             /// Gets only the prose lines (before any list content) for collapsed view.
             /// </summary>

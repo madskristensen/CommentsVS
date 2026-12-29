@@ -974,14 +974,15 @@ namespace CommentsVS.Adornments
             double fontSize, FontFamily fontFamily, Brush textBrush,
             double listIndent, double itemSpacing, bool isLast, int maxNameLength)
         {
-            var content = GetSectionContent(section);
             var name = section.Name ?? "";
             var paddedName = name.PadRight(maxNameLength);
             var prefix = paddedName + " — ";
-            var fullText = prefix + content;
 
-            // Word wrap at 100 chars
-            List<string> wrappedLines = WordWrap(fullText, 100);
+            // Wrap each source line separately, including the name only on the first line.
+            List<string> wrappedLines = section.PlainTextLines
+                .SelectMany((line, index) => WordWrap(index == 0 ? prefix + line : line, 100))
+                .DefaultIfEmpty(paddedName)
+                .ToList();
 
             for (var i = 0; i < wrappedLines.Count; i++)
             {
@@ -1013,7 +1014,7 @@ namespace CommentsVS.Adornments
                     {
                         textBlock.Inlines.Add(new Run(" — " + lineText.Substring(contentStart)) { Foreground = textBrush });
                     }
-                    else if (content.Length > 0)
+                    else if (wrappedLines.Count > 1)
                     {
                         textBlock.Inlines.Add(new Run(" — ") { Foreground = textBrush });
                     }
@@ -1161,15 +1162,6 @@ namespace CommentsVS.Adornments
                 CommentSectionType.SeeAlso => "See also:",
                 _ => ""
             };
-        }
-
-        private static string GetSectionContent(RenderedCommentSection section)
-        {
-            // Preserve original spacing; segments already contain needed spaces
-            return string.Concat(section.Lines
-                .Where(l => !l.IsBlank)
-                .SelectMany(l => l.Segments)
-                .Select(s => s.Text));
         }
 
         private static object CreateTooltip(XmlDocCommentBlock block)
