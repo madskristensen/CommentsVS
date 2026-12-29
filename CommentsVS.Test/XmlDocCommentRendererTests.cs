@@ -711,6 +711,25 @@ public sealed class XmlDocCommentRendererTests
     #region Parameter Section Tests
 
     [TestMethod]
+    [DataRow("param")]
+    [DataRow("typeparam")]
+    public void RenderXmlContent_MultilineParameter_KeepsLinesAndInlinePunctuation(string tag)
+    {
+        var xml = $"""
+            <{tag} name="value">
+            <b/><i/>
+            Read <c>value</c>,
+            then return.
+            </{tag}>
+            """;
+
+        RenderedComment result = XmlDocCommentRenderer.RenderXmlContent(xml);
+        RenderedCommentSection section = result.Sections.Single(s => s.Name == "value");
+
+        CollectionAssert.AreEqual(new[] { "Read value,", "then return." }, section.PlainTextLines.ToArray());
+    }
+
+    [TestMethod]
     public void RenderXmlContent_WithParamTag_CreatesParameterSectionWithNameAndHeading()
     {
         var xml = """
